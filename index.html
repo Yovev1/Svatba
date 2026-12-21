@@ -126,6 +126,12 @@
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     padding:calc(var(--fw)*.17) calc(var(--fw)*.15) calc(var(--fw)*.09);
   }
+  /* Desktop: bigger header block (mobile unchanged) */
+  @media (min-width:1001px){
+    .frame{--fw:min(760px,62vw)}
+    .hero .names{font-size:21cqw}
+    .hero .eyebrow{font-size:max(13px,2.1cqw)}
+  }
   .frame svg.botanic{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
   .frame > *:not(svg){position:relative}
   .hero .eyebrow{font-size:max(11px,2.3cqw);margin-bottom:4cqw;color:var(--olive)}
@@ -160,9 +166,9 @@
   .intro{opacity:0;transform:translateY(16px);animation:introUp 1.1s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--d,0s)}
   @keyframes introUp{to{opacity:1;transform:none}}
   .pop{opacity:0;transform:scale(0) rotate(-30deg);transform-origin:0 0;transform-box:view-box;
-       animation:pop .9s cubic-bezier(.34,1.5,.55,1) forwards;animation-delay:var(--d,0s)}
+       animation:pop 1.15s cubic-bezier(.3,1.22,.5,1) forwards;animation-delay:var(--d,0s)}
   @keyframes pop{to{opacity:1;transform:none}}
-  .grow{animation:draw 2.8s cubic-bezier(.45,.05,.3,1) forwards;animation-delay:var(--d,0s)}
+  .grow{animation:draw 2.8s cubic-bezier(.3,.25,.7,.95) forwards;animation-delay:var(--d,0s)}
   @keyframes draw{to{stroke-dashoffset:0}}
   .sway{animation:sway 6s ease-in-out infinite alternate;transform-origin:0 0;transform-box:view-box}
   @keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
@@ -173,6 +179,29 @@
     .grow{animation:none!important;stroke-dashoffset:0!important}
   }
 
+
+
+  /* ---------- Scroll arrows (one on each side) ---------- */
+  .side-arrow{
+    position:fixed;bottom:40px;z-index:16;width:40px;height:112px;padding:0;
+    background:none;border:0;cursor:pointer;color:var(--olive);
+    opacity:0;transition:opacity 1s ease;
+  }
+  .side-arrow.left{left:max(24px,5vw)}
+  .side-arrow.right{right:max(24px,5vw)}
+  .side-arrow svg{width:100%;height:100%;overflow:visible;animation:arrowBob 2.4s ease-in-out infinite}
+  .side-arrow.right svg{animation-delay:.3s}
+  .side-arrow.show{opacity:.9}
+  .side-arrow.show:hover{opacity:1}
+  .arrows-off .side-arrow{opacity:0!important;pointer-events:none}
+  @media (min-width:561px){
+    .side-arrow{width:54px;height:150px;bottom:44px}
+    .side-arrow svg path{stroke-width:2.8}
+    .side-arrow.show{opacity:1}
+  }
+  @keyframes arrowBob{0%,100%{transform:translateY(0)}50%{transform:translateY(9px)}}
+  @media (max-width:560px){ .side-arrow{bottom:12px;width:22px;height:60px} .side-arrow.left{left:14px} .side-arrow.right{right:14px} }
+  @media (prefers-reduced-motion:reduce){ .side-arrow svg{animation:none!important} }
 
   /* ---------- Opening card ---------- */
   body.prestart{overflow:hidden}
@@ -456,6 +485,8 @@
   <div class="countdown intro" style="--d:2.4s" id="countdown"></div>
   <a href="#rsvp" id="hero-rsvp" class="btn intro" style="--d:2.6s" data-i18n="cta_rsvp">Потвърдете присъствие</a>
 </header>
+<button type="button" class="side-arrow left" aria-label="Scroll down"><svg viewBox="0 0 30 84" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V76"/><path d="M6 66l9 10 9-10"/><path d="M15 26c-5-1-8-5-8-9 4 0 7 3 8 9z" fill="#b8bd7d" stroke="none"/><path d="M15 40c5-1 8-5 8-9-4 0-7 3-8 9z" fill="#a2a866" stroke="none"/></svg></button>
+<button type="button" class="side-arrow right" aria-label="Scroll down"><svg viewBox="0 0 30 84" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V76"/><path d="M6 66l9 10 9-10"/><path d="M15 26c-5-1-8-5-8-9 4 0 7 3 8 9z" fill="#b8bd7d" stroke="none"/><path d="M15 40c5-1 8-5 8-9-4 0-7 3-8 9z" fill="#a2a866" stroke="none"/></svg></button>
 
 <!-- ============ ГРАФИК / SCHEDULE ============ -->
 <section id="schedule" class="bg-mint">
@@ -730,7 +761,11 @@ const T = {
       for (let k = 1; k <= 5; k++) { const a = base + Math.PI + k * (Math.PI * 2 / 6); ctrl.push([mx + Math.cos(a) * r, my + Math.sin(a) * r]); }
     }
   }
-  const totalDur = 3.4;
+  const totalDur = 4.6;
+  // same curve as .grow — used to pop leaves/flowers exactly as the vine tip reaches them
+  const EASE = [.3, .25, .7, .95];
+  const bz = (a, b, u) => 3 * a * u * (1 - u) * (1 - u) + 3 * b * u * u * (1 - u) + u * u * u;
+  const easeInv = f => { let lo = 0, hi = 1; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (bz(EASE[1], EASE[3], m) < f) lo = m; else hi = m; } return bz(EASE[0], EASE[2], (lo + hi) / 2); };
   const main = animPath(L.vines, spline(ctrl), 4.6, P.stem, .15, totalDur);
   // second, thinner vine twisting around the first
   const ctrl2 = [];
@@ -739,7 +774,7 @@ const T = {
 
   const total = main.getTotalLength();
   const at = s => { const p = main.getPointAtLength(s), q = main.getPointAtLength(Math.min(total, s + 1)); return [p.x, p.y, Math.atan2(q.y - p.y, q.x - p.x) / deg]; };
-  const timeAt = s => .25 + (s / total) * totalDur;
+  const timeAt = s => .3 + easeInv(s / total) * totalDur;
   const outwardSign = (x, y, a) => { const nx = -Math.sin(a * deg), ny = Math.cos(a * deg); return (nx * (x - cx) / rx + ny * (y - cy) / ry) > 0 ? 1 : -1; };
 
   // leaves
@@ -899,6 +934,22 @@ document.querySelectorAll(".reveal").forEach(el => rev.observe(el));
 
 render();
 
+
+// Scroll arrows: appear once the intro has settled, fade away for good once the guest scrolls
+const scrollArrows = (function () {
+  const arrows = document.querySelectorAll(".side-arrow");
+  let done = false;
+  const stop = () => { if (!done) { done = true; document.body.classList.add("arrows-off"); } };
+  const start = () => { if (done || scrollY > 60) return stop(); arrows.forEach(a => a.classList.add("show")); };
+  addEventListener("scroll", () => { if (scrollY > 60) stop(); }, { passive: true });
+  arrows.forEach(a => a.addEventListener("click", () => {
+    stop();
+    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("schedule").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+  }));
+  return { start };
+})();
+
 // Opening card: opens on tap, or by itself after a moment
 (function opener() {
   const op = document.getElementById("opener");
@@ -909,8 +960,9 @@ render();
     op.classList.add("open");
     setTimeout(() => document.body.classList.remove("prestart"), 650);   // start the page animations as the doors swing
     setTimeout(() => op.classList.add("gone"), 2300);
+    setTimeout(scrollArrows.start, 6000);   // after the wreath and names have settled
   }
-  if (reduce) { op.classList.add("gone"); document.body.classList.remove("prestart"); return; }
+  if (reduce) { op.classList.add("gone"); document.body.classList.remove("prestart"); scrollArrows.start(); return; }
   op.addEventListener("click", open);
   op.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   setTimeout(open, 3200);
